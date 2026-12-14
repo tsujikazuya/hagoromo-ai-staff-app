@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#7a1f3d">
+<title>AIスタッフ｜羽衣国際大学女子駅伝部</title>
+<style>
+  :root{--bg:#faf7f5;--card:#fff;--ink:#222;--muted:#777;--accent:#7a1f3d;--accent2:#c2567a;--warn:#b3261e;--line:#e7ddd9}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;padding:14px 16px;position:sticky;top:0;z-index:5}
+  header h1{margin:0;font-size:17px}
+  header .sub{font-size:12px;opacity:.85}
+  main{max-width:860px;margin:0 auto;padding:14px 12px 40px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+  .card h2{margin:0 0 10px;font-size:15px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{border:1px solid var(--line);border-radius:999px;padding:5px 10px;font-size:12px;background:#fff}
+  .chip small{color:var(--muted)}
+  .chip.done{background:#eef7ee;border-color:#bcd8bc}
+  .chip.flag{background:#fdeceb;border-color:#f0b8b3;color:var(--warn);font-weight:600}
+  .row{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px dashed var(--line);font-size:13px}
+  .row:last-child{border-bottom:none}
+  .row .meta{color:var(--muted);font-size:11px;white-space:nowrap}
+  .flagbox{background:#fdeceb;border:1px solid #f0b8b3;border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:8px}
+  .okbox{background:#eef7ee;border:1px solid #bcd8bc;border-radius:10px;padding:10px 12px;font-size:13px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+  .staff{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff}
+  .staff h3{margin:0 0 4px;font-size:14px}
+  .staff .role{font-size:12px;color:var(--muted);min-height:32px}
+  .staff .latest{font-size:12px;background:var(--bg);border-radius:8px;padding:8px;margin:8px 0;min-height:36px}
+  label{font-size:12px;color:var(--muted);display:block;margin:10px 0 4px}
+  select,input,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font-size:14px;background:#fff}
+  textarea{min-height:84px}
+  button{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:11px 16px;font-size:14px;cursor:pointer}
+  button.ghost{background:#fff;color:var(--accent);border:1px solid var(--accent)}
+  button:disabled{opacity:.5}
+  .pinwrap{max-width:340px;margin:60px auto;padding:0 16px;text-align:center}
+  .pinwrap input{text-align:center;font-size:20px;letter-spacing:6px}
+  .msg{font-size:13px;margin-top:10px}
+  .err{color:var(--warn)}
+  .hidden{display:none}
+  .toolbar{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+  .toolbar .date{font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<div id="pinScreen" class="pinwrap">
+  <h1 style="font-size:19px">AIスタッフ</h1>
+  <p style="color:var(--muted);font-size:13px">羽衣国際大学女子駅伝部<br>スタッフPINを入力してください</p>
+  <input id="pinInput" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN">
+  <div style="height:12px"></div>
+  <button id="pinBtn" style="width:100%">開く</button>
+  <div id="pinMsg" class="msg"></div>
+</div>
+
+<div id="app" class="hidden">
+  <header>
+    <h1>AIスタッフ司令塔</h1>
+    <div class="sub">羽衣国際大学女子駅伝部</div>
+  </header>
+  <main>
+    <div class="toolbar">
+      <button id="reloadBtn" class="ghost">更新</button>
+      <span class="date" id="todayLabel"></span>
+      <span class="date" id="syncMsg"></span>
+    </div>
+
+    <div class="card">
+      <h2>今日の要対応</h2>
+      <div id="flagsArea"></div>
+      <h2 style="margin-top:14px">朝記録の提出</h2>
+      <div class="chips" id="submissionsArea"></div>
+    </div>
+
+    <div class="card">
+      <h2>スタッフ10名</h2>
+      <div class="grid" id="staffGrid"></div>
+    </div>
+
+    <div class="card">
+      <h2>指示を出す</h2>
+      <label>担当</label>
+      <select id="insRole"></select>
+      <label>対象</label>
+      <select id="insTarget">
+        <option>全体</option><option>H001</option><option>H002</option><option>H003</option>
+        <option>H004</option><option>H005</option><option>H006</option><option>H007</option>
+        <option>H008</option><option>H009</option><option>H010</option>
+      </select>
+      <label>優先度</label>
+      <select id="insPriority"><option>通常</option><option>高</option><option>低</option></select>
+      <label>内容</label>
+      <textarea id="insContent" placeholder="例：明日のポイント練習、H003は疲労を見て可否を判断して"></textarea>
+      <div style="height:12px"></div>
+      <button id="insBtn">シートへ送信</button>
+      <div id="insMsg" class="msg"></div>
+    </div>
+
+    <div class="card">
+      <h2>最新の出力</h2>
+      <div id="outputsArea"></div>
+    </div>
+
+    <div class="card">
+      <h2>直近の予定（14日）</h2>
+      <div id="scheduleArea"></div>
+    </div>
+
+    <p style="font-size:11px;color:var(--muted)">
+      データ元：Googleスプレッドシート「女子駅伝部 記録（アプリ保存先）」。
+      個人のコンディション情報はスタッフ限定です。
+    </p>
+  </main>
+</div>
+
+<script>
+/* ===== 設定：デプロイしたApps Scriptの /exec URL を入れる ===== */
+const CONFIG = { ENDPOINT_URL: 'https://script.google.com/macros/s/AKfycbyV322zQigLm-Dqg_FiQsm-MaJfMjbsZ-ntEG45wY1jzGJINbhdIg9RAI9DquqJnXJv/exec' };
+
+const STAFF = [
+  ['総括','全体の集約と優先順位づけ'],
+  ['コンディション','朝記録の集計とフラグ判定'],
+  ['栄養','食事の差分と献立・買い物'],
+  ['動作分析','動画からのフォーム所見'],
+  ['練習','週間メニューと当日調整'],
+  ['スカウト','3000m／1500m候補リスト'],
+  ['試合申込','要項確認と申込チェック'],
+  ['学習','要点まとめと確認質問'],
+  ['広報','投稿案と結果速報の下書き'],
+  ['スケジュール','日程・締切・提出物管理']
+];
+
+const store = {
+  get(k){ try { return sessionStorage.getItem(k); } catch(e){ return null; } },
+  set(k,v){ try { sessionStorage.setItem(k,v); } catch(e){} }
+};
+let PIN = store.get('aiStaffPin') || '';
+const $ = id => document.getElementById(id);
+
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+async function apiGet(){
+  const url = CONFIG.ENDPOINT_URL + '?action=dashboard&pin=' + encodeURIComponent(PIN);
+  const res = await fetch(url);
+  return res.json();
+}
+async function apiPost(body){
+  const res = await fetch(CONFIG.ENDPOINT_URL, {
+    method:'POST',
+    headers:{'Content-Type':'text/plain;charset=utf-8'},
+    body: JSON.stringify(body)
+  });
+  return res.json();
+}
+
+function renderStaff(outputs){
+  $('insRole').innerHTML = STAFF.map(s=>`<option>${s[0]}</option>`).join('');
+  $('staffGrid').innerHTML = STAFF.map(([name,role])=>{
+    const latest = outputs.find(o=>o.role===name);
+    return `<div class="staff"><h3>${name}</h3><div class="role">${role}</div>
+      <div class="latest">${latest ? esc(latest.content) : 'まだ出力がありません'}</div>
+      <button class="ghost" onclick="pickRole('${name}')">この担当に指示</button></div>`;
+  }).join('');
+}
+function pickRole(name){
+  $('insRole').value = name;
+  $('insContent').focus();
+  window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'});
+}
+
+function render(d){
+  $('todayLabel').textContent = d.today + ' 時点';
+  const sub = $('submissionsArea');
+  sub.innerHTML = d.submissions.map(s=>{
+    const cls = s.flag ? 'chip flag' : (s.submitted ? 'chip done' : 'chip');
+    const st = s.flag ? '⚠️' : (s.submitted ? '提出済' : '未提出');
+    return `<span class="${cls}">${s.id} ${esc(s.name)} <small>${esc(s.group)}組・${st}</small></span>`;
+  }).join('');
+  const fl = $('flagsArea');
+  if(d.flags.length){
+    fl.innerHTML = d.flags.map(f=>{
+      const a = d.submissions.find(s=>s.id===f.athleteId);
+      return `<div class="flagbox"><strong>${f.athleteId} ${a?esc(a.name):''}</strong>
+        体調${esc(f.condition)}・疲労${esc(f.fatigue)}・痛み${esc(f.painSite||'なし')} ${esc(f.painLevel||'')}
+        ${f.flag ? '／フラグ: '+esc(f.flag) : ''}${f.comment ? '／'+esc(f.comment) : ''}</div>`;
+    }).join('');
+  } else {
+    fl.innerHTML = '<div class="okbox">フラグはありません</div>';
+  }
+  $('outputsArea').innerHTML = d.outputs.length ? d.outputs.map(o=>
+    `<div class="row"><div><strong>${esc(o.role)}</strong> ${esc(o.content)}<div class="meta">${esc(o.kind)}・対象 ${esc(o.target)}・${esc(o.status)}</div></div><div class="meta">${esc(o.time)}</div></div>`
+  ).join('') : '<div class="row">まだ出力がありません</div>';
+  $('scheduleArea').innerHTML = d.schedule.length ? d.schedule.map(s=>
+    `<div class="row"><div>${esc(s.title)}</div><div class="meta">${esc(s.date)}</div></div>`
+  ).join('') : '<div class="row">14日以内の予定はありません</div>';
+  renderStaff(d.outputs);
+}
+
+async function load(){
+  if(!CONFIG.ENDPOINT_URL){
+    $('pinMsg').innerHTML = '<span class="err">先に CONFIG.ENDPOINT_URL を設定してください（設置手順参照）</span>';
+    return;
+  }
+  $('pinMsg').textContent = '確認中…';
+  try{
+    const d = await apiGet();
+    if(!d.ok){ $('pinMsg').innerHTML = '<span class="err">PINが違います</span>'; return; }
+    store.set('aiStaffPin', PIN);
+    $('pinScreen').classList.add('hidden');
+    $('app').classList.remove('hidden');
+    render(d);
+    $('syncMsg').textContent = '同期済み';
+  }catch(e){
+    $('pinMsg').innerHTML = '<span class="err">接続できませんでした。URLと通信環境を確認してください</span>';
+  }
+}
+
+$('pinBtn').onclick = ()=>{ PIN = $('pinInput').value.trim(); load(); };
+$('pinInput').addEventListener('keydown', e=>{ if(e.key==='Enter') $('pinBtn').click(); });
+$('reloadBtn').onclick = async ()=>{
+  $('syncMsg').textContent = '更新中…';
+  const d = await apiGet();
+  if(d.ok){ render(d); $('syncMsg').textContent = '同期済み'; }
+};
+$('insBtn').onclick = async ()=>{
+  const content = $('insContent').value.trim();
+  if(!content){ $('insMsg').innerHTML = '<span class="err">内容を入力してください</span>'; return; }
+  $('insBtn').disabled = true;
+  try{
+    const r = await apiPost({action:'instruction', pin:PIN, role:$('insRole').value,
+      target:$('insTarget').value, priority:$('insPriority').value, content});
+    if(r.ok){
+      $('insMsg').textContent = '送信しました。シートの「AIスタッフ」タブに記録されています。';
+      $('insContent').value = '';
+      const d = await apiGet(); if(d.ok) render(d);
+    } else {
+      $('insMsg').innerHTML = '<span class="err">送信できませんでした: '+esc(r.error||'')+'</span>';
+    }
+  }catch(e){
+    $('insMsg').innerHTML = '<span class="err">送信できませんでした。通信環境を確認してください</span>';
+  }
+  $('insBtn').disabled = false;
+};
+
+if(PIN) load();
+</script>
+</body>
+</html>
