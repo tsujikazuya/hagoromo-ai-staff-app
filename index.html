@@ -103,6 +103,20 @@
       <div id="insMsg" class="msg"></div>
     </div>
 
+    <div class="card hidden" id="cardIndivInput">
+      <h2>自分の予定を入力</h2>
+      <label>日付</label>
+      <input id="ivDate" type="date">
+      <label>内容</label>
+      <input id="ivTitle" type="text" placeholder="例：通院、授業、面談など">
+      <label>種別</label>
+      <select id="ivKind"><option>その他</option><option>授業</option><option>練習</option><option>通院・リハビリ</option><option>面談</option><option>遠征</option></select>
+      <div style="height:12px"></div>
+      <button id="ivBtn">予定を登録</button>
+      <div id="ivMsg" class="msg"></div>
+      <div class="meta" style="font-size:11px;color:var(--muted)">登録した予定はスタッフだけが確認できます</div>
+    </div>
+
     <div class="card">
       <h2>最新の出力</h2>
       <div id="outputsArea"></div>
@@ -192,6 +206,7 @@ function render(d){
   if(MODE === 'athlete'){
     ATHLETE_NAME = d.name || '';
     $('cardCondition').style.display = 'none';
+    $('cardIndivInput').classList.remove('hidden');
     $('modeLabel').textContent = '／ 部員モード：' + ATHLETE_NAME + '（' + (d.code || '') + '）';
   }
   $('todayLabel').textContent = d.today + ' 時点';
@@ -264,7 +279,26 @@ $('logoutBtn').onclick = ()=>{
   $('pinMsg').textContent = '';
   $('cardCondition').style.display = '';
   $('cardIndiv').style.display = '';
+  $('cardIndivInput').classList.add('hidden');
   $('modeLabel').textContent = '';
+};
+$('ivBtn').onclick = async ()=>{
+  const date = $('ivDate').value;
+  const title = $('ivTitle').value.trim();
+  if(!date || !title){ $('ivMsg').innerHTML = '<span class="err">日付と内容を入力してください</span>'; return; }
+  $('ivBtn').disabled = true;
+  try{
+    const r = await apiPost({action:'indiv_add', pin:PIN, date, title, kind:$('ivKind').value});
+    if(r.ok){
+      $('ivMsg').textContent = '登録しました。スタッフが確認します。';
+      $('ivTitle').value = '';
+    } else {
+      $('ivMsg').innerHTML = '<span class="err">登録できませんでした: '+esc(r.error||'')+'</span>';
+    }
+  }catch(e){
+    $('ivMsg').innerHTML = '<span class="err">登録できませんでした。通信環境を確認してください</span>';
+  }
+  $('ivBtn').disabled = false;
 };
 $('reloadBtn').onclick = async ()=>{
   $('syncMsg').textContent = '更新中…';
