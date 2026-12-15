@@ -48,7 +48,8 @@ async function load(){
     const d = await res.json();
     if(!d.ok) throw new Error(d.error||'error');
     document.getElementById('todayLabel').textContent = d.today;
-    const team = d.team.map(s=>({date:s.date, title:s.title, tag:'全体'}));
+    const team = d.team.filter(s=>s.title && s.title.trim()).map(s=>({date:s.date, title:s.title, tag:'全体'}));
+    d.indiv = d.indiv.filter(s=>s.title && s.title.trim());
     let html = '';
     html += `<div class="card"><h2>監督</h2>${rowsHtml(d.team)}</div>`;
     for(const a of d.athletes){
