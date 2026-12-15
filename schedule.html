@@ -21,6 +21,16 @@
   .tag{display:inline-block;font-size:10px;background:#f6e3ea;color:var(--accent);border-radius:8px;padding:1px 6px;margin-left:4px}
   .empty{color:var(--muted);font-size:12px;padding:6px 0}
   .meta{font-size:11px;color:var(--muted)}
+  .cal{width:100%;border-collapse:collapse;table-layout:fixed}
+  .cal th{font-size:11px;color:var(--muted);padding:4px 0;text-align:center;border-bottom:1px solid var(--line)}
+  .cal td{border:1px solid var(--line);vertical-align:top;height:86px;padding:4px;font-size:11px;width:14.28%}
+  .cal .dnum{font-weight:700;font-size:12px}
+  .cal .sun .dnum{color:#b3261e}
+  .cal .sat .dnum{color:#1a56db}
+  .cal .out{opacity:.35}
+  .cal .today{background:#fdf3e3}
+  .cal .ev{margin-top:2px;line-height:1.35;word-break:break-all}
+  @media (max-width:560px){ .cal td{height:64px;font-size:9px;padding:2px} .cal .dnum{font-size:10px} }
 </style>
 </head>
 <body>
@@ -42,6 +52,32 @@ function rowsHtml(items){
     `<tr><td>${md(s.date)}（${dow(s.date)}）</td><td>${esc(s.title)}${s.tag?`<span class="tag">${esc(s.tag)}</span>`:''}</td></tr>`
   ).join('') + '</table>';
 }
+function calendarHtml(items, todayStr){
+  const byDate = {};
+  items.forEach(s=>{ (byDate[s.date] = byDate[s.date] || []).push(s.title); });
+  const today = new Date(todayStr + 'T00:00:00+09:00');
+  const end = new Date(today.getTime() + 31 * 24 * 60 * 60 * 1000);
+  const start = new Date(today.getTime());
+  start.setDate(start.getDate() - start.getDay()); // 週の日曜始まり
+  const wnames = ['日','月','火','水','木','金','土'];
+  let html = '<table class="cal"><tr>' + wnames.map(w=>`<th>${w}</th>`).join('') + '</tr>';
+  const cur = new Date(start.getTime());
+  while(cur <= end){
+    html += '<tr>';
+    for(let i = 0; i < 7; i++){
+      const y = cur.getFullYear(), m = cur.getMonth() + 1, dd = cur.getDate();
+      const key = y + '-' + String(m).padStart(2,'0') + '-' + String(dd).padStart(2,'0');
+      const inRange = cur >= today && cur <= end;
+      const cls = [cur.getDay()===0?'sun':'', cur.getDay()===6?'sat':'', inRange?'':'out', key===todayStr?'today':''].join(' ');
+      const evs = (byDate[key] || []).map(t=>`<div class="ev">${esc(t)}</div>`).join('');
+      const label = dd === 1 || cur.getTime() === start.getTime() ? (m + '/' + dd) : String(dd);
+      html += `<td class="${cls}"><span class="dnum">${label}</span>${evs}</td>`;
+      cur.setDate(cur.getDate() + 1);
+    }
+    html += '</tr>';
+  }
+  return html + '</table>';
+}
 async function load(){
   try{
     const res = await fetch(ENDPOINT + '?action=public_schedule');
@@ -50,7 +86,7 @@ async function load(){
     document.getElementById('todayLabel').textContent = d.today;
     const team = d.team.filter(s=>s.title && s.title.trim());
     document.getElementById('main').innerHTML =
-      `<div class="card"><h2>監督</h2>${rowsHtml(team)}</div>` +
+      `<div class="card"><h2>監督</h2>${calendarHtml(team, d.today)}</div>` +
       '<p class="meta">このページは監督（チーム全体）の予定のみ公開しています。各選手の個別スケジュールはスタッフのみ確認できます。</p>';
   }catch(e){
     document.getElementById('main').innerHTML = '<div class="card"><div class="empty">読み込めませんでした。通信環境を確認して再読み込みしてください。</div></div>';
