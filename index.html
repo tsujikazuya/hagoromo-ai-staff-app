@@ -64,6 +64,7 @@
   <main>
     <div class="toolbar">
       <button id="reloadBtn" class="ghost">更新</button>
+      <button id="logoutBtn" class="ghost">PIN切替</button>
       <span class="date" id="todayLabel"></span>
       <span class="date" id="syncMsg"></span>
     </div>
@@ -241,6 +242,16 @@ async function load(){
 
 $('pinBtn').onclick = ()=>{ PIN = $('pinInput').value.trim(); load(); };
 $('pinInput').addEventListener('keydown', e=>{ if(e.key==='Enter') $('pinBtn').click(); });
+$('logoutBtn').onclick = ()=>{
+  try { sessionStorage.removeItem('aiStaffPin'); } catch(e){}
+  PIN = '';
+  $('app').classList.add('hidden');
+  $('pinScreen').classList.remove('hidden');
+  $('pinInput').value = '';
+  $('pinMsg').textContent = '';
+  $('cardCondition').style.display = '';
+  $('modeLabel').textContent = '';
+};
 $('reloadBtn').onclick = async ()=>{
   $('syncMsg').textContent = '更新中…';
   const d = await apiGet();
