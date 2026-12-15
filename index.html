@@ -109,7 +109,7 @@
     </div>
 
     <div class="card">
-      <h2>直近の予定（14日）</h2>
+      <h2>直近の予定（1ヶ月）</h2>
       <div id="scheduleArea"></div>
     </div>
 
@@ -217,12 +217,12 @@ function render(d){
   ).join('') : '<div class="row">まだ出力がありません</div>';
   $('scheduleArea').innerHTML = d.schedule.length ? d.schedule.map(s=>
     `<div class="row"><div>${esc(s.title)}</div><div class="meta">${esc(s.date)}</div></div>`
-  ).join('') : '<div class="row">14日以内の予定はありません</div>';
+  ).join('') : '<div class="row">1ヶ月以内の予定はありません</div>';
   const indiv = d.indivSchedule || [];
   if(MODE === 'athlete'){ $('cardIndiv').style.display = 'none'; }
   $('indivArea').innerHTML = indiv.length ? indiv.map(s=>
     `<div class="row"><div><strong>${esc(s.athlete)}</strong> ${esc(s.title)}<div class="meta">${esc(s.kind)}${s.status ? '・'+esc(s.status) : ''}${s.memo ? '・'+esc(s.memo) : ''}</div></div><div class="meta">${esc(s.date)}</div></div>`
-  ).join('') : '<div class="row">14日以内の個別予定はありません</div>';
+  ).join('') : '<div class="row">1ヶ月以内の個別予定はありません</div>';
   renderStaff(d.outputs);
 }
 
