@@ -240,7 +240,10 @@ async function load(){
   }
 }
 
-$('pinBtn').onclick = ()=>{ PIN = $('pinInput').value.trim(); load(); };
+function normalizePin(v){
+  return String(v || '').replace(/[０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0)).trim();
+}
+$('pinBtn').onclick = ()=>{ PIN = normalizePin($('pinInput').value); load(); };
 $('pinInput').addEventListener('keydown', e=>{ if(e.key==='Enter') $('pinBtn').click(); });
 $('logoutBtn').onclick = ()=>{
   try { sessionStorage.removeItem('aiStaffPin'); } catch(e){}
