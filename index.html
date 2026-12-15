@@ -113,6 +113,11 @@
       <div id="scheduleArea"></div>
     </div>
 
+    <div class="card" id="cardIndiv">
+      <h2>個別スケジュール（スタッフのみ）</h2>
+      <div id="indivArea"></div>
+    </div>
+
     <p style="font-size:11px;color:var(--muted)">
       データ元：Googleスプレッドシート「女子駅伝部 記録（アプリ保存先）」。
       個人のコンディション情報はスタッフ限定です。
@@ -213,6 +218,11 @@ function render(d){
   $('scheduleArea').innerHTML = d.schedule.length ? d.schedule.map(s=>
     `<div class="row"><div>${esc(s.title)}</div><div class="meta">${esc(s.date)}</div></div>`
   ).join('') : '<div class="row">14日以内の予定はありません</div>';
+  const indiv = d.indivSchedule || [];
+  if(MODE === 'athlete'){ $('cardIndiv').style.display = 'none'; }
+  $('indivArea').innerHTML = indiv.length ? indiv.map(s=>
+    `<div class="row"><div><strong>${esc(s.athlete)}</strong> ${esc(s.title)}<div class="meta">${esc(s.kind)}${s.status ? '・'+esc(s.status) : ''}${s.memo ? '・'+esc(s.memo) : ''}</div></div><div class="meta">${esc(s.date)}</div></div>`
+  ).join('') : '<div class="row">14日以内の個別予定はありません</div>';
   renderStaff(d.outputs);
 }
 
@@ -253,6 +263,7 @@ $('logoutBtn').onclick = ()=>{
   $('pinInput').value = '';
   $('pinMsg').textContent = '';
   $('cardCondition').style.display = '';
+  $('cardIndiv').style.display = '';
   $('modeLabel').textContent = '';
 };
 $('reloadBtn').onclick = async ()=>{
