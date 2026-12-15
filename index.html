@@ -94,6 +94,9 @@
       <select id="insPriority"><option>通常</option><option>高</option><option>低</option></select>
       <label>内容</label>
       <textarea id="insContent" placeholder="例：明日のポイント練習、H003は疲労を見て可否を判断して"></textarea>
+      <label>添付ファイル（要項・画像・動画など、複数可）</label>
+      <input id="insFiles" type="file" multiple>
+      <div class="meta" style="font-size:11px;color:var(--muted)">1ファイル20MBまで目安。大きな動画は時間がかかります</div>
       <div style="height:12px"></div>
       <button id="insBtn">シートへ送信</button>
       <div id="insMsg" class="msg"></div>
@@ -207,7 +210,12 @@ async function load(){
   $('pinMsg').textContent = '確認中…';
   try{
     const d = await apiGet();
-    if(!d.ok){ $('pinMsg').innerHTML = '<span class="err">PINが違います</span>'; return; }
+    if(!d.ok){
+      $('pinMsg').innerHTML = d.error === 'invalid pin'
+        ? '<span class="err">PINが違います</span>'
+        : '<span class="err">PINは合っていますが、データ取得でエラーになりました：' + esc(d.error || '不明') + '</span>';
+      return;
+    }
     store.set('aiStaffPin', PIN);
     $('pinScreen').classList.add('hidden');
     $('app').classList.remove('hidden');
@@ -226,23 +234,47 @@ $('reloadBtn').onclick = async ()=>{
   if(d.ok){ render(d); $('syncMsg').textContent = '同期済み'; }
 };
 $('insBtn').onclick = async ()=>{
-  const content = $('insContent').value.trim();
-  if(!content){ $('insMsg').innerHTML = '<span class="err">内容を入力してください</span>'; return; }
+  let content = $('insContent').value.trim();
+  const hasFiles = $('insFiles').files && $('insFiles').files.length > 0;
+  if(!content && !hasFiles){ $('insMsg').innerHTML = '<span class="err">内容を入力するか、ファイルを添付してください</span>'; return; }
+  if(!content) content = '（添付ファイルのみ）';
   $('insBtn').disabled = true;
+  $('insBtn').textContent = '送信中…';
   try{
+    const fileList = Array.from($('insFiles').files || []);
+    const tooBig = fileList.find(f => f.size > 20 * 1024 * 1024);
+    if(tooBig){
+      $('insMsg').innerHTML = '<span class="err">「'+esc(tooBig.name)+'」が20MBを超えています。小さくしてから送ってください</span>';
+      $('insBtn').disabled = false; $('insBtn').textContent = 'シートへ送信';
+      return;
+    }
+    const files = [];
+    for(const f of fileList){
+      $('insMsg').textContent = '添付を読み込み中… ' + f.name;
+      const buf = await f.arrayBuffer();
+      let bin = '';
+      const bytes = new Uint8Array(buf);
+      for(let i = 0; i < bytes.length; i += 32768){
+        bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768));
+      }
+      files.push({name:f.name, mimeType:f.type || 'application/octet-stream', dataBase64:btoa(bin)});
+    }
+    if(files.length) $('insMsg').textContent = '送信中…（添付 ' + files.length + ' 件）';
     const r = await apiPost({action:'instruction', pin:PIN, role:$('insRole').value,
-      target:$('insTarget').value, priority:$('insPriority').value, content});
+      target:$('insTarget').value, priority:$('insPriority').value, content, files});
     if(r.ok){
-      $('insMsg').textContent = '送信しました。シートの「AIスタッフ」タブに記録されています。';
+      $('insMsg').textContent = '送信しました。シートの「AIスタッフ」タブに記録されています。' + (files.length ? '添付はDriveの「AIスタッフ添付」フォルダに保存されます。' : '');
       $('insContent').value = '';
+      $('insFiles').value = '';
       const d = await apiGet(); if(d.ok) render(d);
     } else {
-      $('insMsg').innerHTML = '<span class="err">送信できませんでした: '+esc(r.error||'')+'</span>';
+      $('insMsg').innerHTML = '<span class="err">送信できませんでした（書き込みエラー）: '+esc(r.error||'')+'</span>';
     }
   }catch(e){
     $('insMsg').innerHTML = '<span class="err">送信できませんでした。通信環境を確認してください</span>';
   }
   $('insBtn').disabled = false;
+  $('insBtn').textContent = 'シートへ送信';
 };
 
 if(PIN) load();
